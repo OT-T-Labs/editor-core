@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 - unreleased
+## 1.0.0
 
 The shared editor foundation of the OT&T Labs tools, split out of the OTTLabs MCP Server 1.17.3 so that the Avatar
 Optimizer works without the server and the server keeps every endpoint it had.
