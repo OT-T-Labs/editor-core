@@ -31,6 +31,7 @@ namespace OTTLabs.Editor.MCP
             public float hardAngle = 30f;
             public HashSet<string> protectShapes;
             public bool[] lockedVertices;
+            public Vector3[] shown;
         }
 
         internal sealed class Outcome
@@ -56,6 +57,50 @@ namespace OTTLabs.Editor.MCP
             return total;
         }
 
+        // Where a renderer shows each vertex, in world space: the bones in their current pose and the blendshapes at
+        // the renderer's weights. Simplification judges its damage there, not in the mesh's own coordinates: a part
+        // can be modelled at another scale than it is shown (an eyeball as a unit sphere that its bind pose shrinks),
+        // and a morph that is always on (a smaller head, other ears) reshapes what is seen. Hide shapes count at 0,
+        // so a hidden piece is judged in the form it has when shown. The kept vertices keep their own data.
+        internal static Vector3[] Shown(MeshBuffer src, Renderer r)
+        {
+            var local = (Vector3[])src.positions.Clone();
+            var smr = r as SkinnedMeshRenderer;
+            int count = smr != null && smr.sharedMesh != null ? smr.sharedMesh.blendShapeCount : 0;
+            if (src.shapes != null)
+                for (int s = 0; s < src.shapes.Count && s < count; s++)
+                {
+                    float w = smr.GetBlendShapeWeight(s);
+                    if (w != 0f && !IsHideShape(src.shapes[s].name)) src.shapes[s].AddOffset(w, local);
+                }
+            var toWorld = r.transform.localToWorldMatrix;
+            var bones = smr != null ? smr.bones : null;
+            var shown = new Vector3[local.Length];
+            if (bones == null || bones.Length == 0 || src.boneStart == null || src.bindposes == null)
+            {
+                for (int v = 0; v < local.Length; v++) shown[v] = toWorld.MultiplyPoint3x4(local[v]);
+                return shown;
+            }
+            var skin = new Matrix4x4[src.bindposes.Length];
+            for (int i = 0; i < skin.Length; i++)
+                skin[i] = i < bones.Length && bones[i] != null ? bones[i].localToWorldMatrix * src.bindposes[i] : toWorld;
+            for (int v = 0; v < local.Length; v++)
+            {
+                int from = src.boneStart[v], to = v + 1 < src.boneStart.Length ? src.boneStart[v + 1] : src.boneWeights.Length;
+                Vector3 sum = Vector3.zero;
+                float total = 0f;
+                for (int k = from; k < to; k++)
+                {
+                    var w = src.boneWeights[k];
+                    if (w.boneIndex < 0 || w.boneIndex >= skin.Length) continue;
+                    sum += skin[w.boneIndex].MultiplyPoint3x4(local[v]) * w.weight;
+                    total += w.weight;
+                }
+                shown[v] = total > 0f ? sum / total : toWorld.MultiplyPoint3x4(local[v]);
+            }
+            return shown;
+        }
+
         public static Outcome Run(MeshBuffer src, Settings s, Func<bool> cancelled = null, Action<float> progress = null)
         {
             var watch = Stopwatch.StartNew();
@@ -66,7 +111,7 @@ namespace OTTLabs.Editor.MCP
 
             var input = new MeshDecimator.Input
             {
-                positions = src.positions,
+                positions = s.shown != null && s.shown.Length == n ? s.shown : src.positions,
                 normals = src.normals,
                 triangles = triSubs.Select(i => src.subs[i].indices).ToArray(),
             };
@@ -469,7 +514,8 @@ namespace OTTLabs.Editor.MCP
             yield return Returns(T("mesh_decimate", "mesh/decimate",
                 "Simplify a mesh to a ratio or triangle count into a NEW mesh asset. Edges collapse onto existing vertices: UVs, " +
                 "normals, colours, bone weights and blendshapes are kept; seams, hard edges, borders and material borders only " +
-                "simplify along themselves; vertices that bones or blendshapes move differently cost more to merge.",
+                "simplify along themselves; vertices that bones or blendshapes move differently cost more to merge. Given a " +
+                "path, the damage is judged where the renderer shows the mesh: bones in their pose, blendshapes at their weights.",
                 Schema(null, DecimateProps(new JObject
                 {
                     ["path"]      = Str("Scene object with the mesh"),
@@ -540,6 +586,8 @@ namespace OTTLabs.Editor.MCP
             try { buffer = OTTLabsMCPAvatarMeshes.Read(mesh); }
             catch (Exception ex) { return MCPEnvelope.Error("Could not read mesh '" + mesh.name + "': " + ex.Message, McpReason.Internal, false); }
             if (settings.ratio < 0f && settings.triangles < 0) settings.triangles = 0;
+            var renderer = go != null ? go.GetComponent<Renderer>() : null;
+            if (renderer != null && OTTLabsMCPAvatarMeshes.MeshOf(go) == mesh) settings.shown = MeshDecimateTools.Shown(buffer, renderer);
 
             bool cancel = false;
             float progress = 0f;

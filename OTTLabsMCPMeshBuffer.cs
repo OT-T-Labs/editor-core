@@ -28,6 +28,33 @@ namespace OTTLabs.Editor.MCP
         {
             public string name;
             public List<Frame> frames = new List<Frame>();
+
+            // Adds what the shape at this weight moves each vertex, between its frames as Unity blends them. Vertex i
+            // lands on offset[i - start]; vertices outside the array are left out.
+            public void AddOffset(float weight, Vector3[] offset, int start = 0)
+            {
+                if (frames.Count == 0 || weight == 0f) return;
+                void Add(Frame f, float share)
+                {
+                    if (share == 0f) return;
+                    for (int k = 0; k < f.index.Length; k++)
+                    {
+                        int v = f.index[k] - start;
+                        if (v >= 0 && v < offset.Length) offset[v] += f.dv[k] * share;
+                    }
+                }
+                int hi = 0;
+                while (hi < frames.Count && frames[hi].weight < weight) hi++;
+                if (hi == 0 || frames.Count == 1) Add(frames[0], frames[0].weight != 0f ? weight / frames[0].weight : 1f);
+                else if (hi == frames.Count) Add(frames[hi - 1], 1f);
+                else
+                {
+                    var lo = frames[hi - 1];
+                    float t = (weight - lo.weight) / Mathf.Max(frames[hi].weight - lo.weight, 1e-6f);
+                    Add(lo, 1f - t);
+                    Add(frames[hi], t);
+                }
+            }
         }
 
         internal sealed class Sub

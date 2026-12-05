@@ -14,7 +14,9 @@ namespace OTTLabs.Editor.MCP
     /// a seam, an edge with one face a border, an edge between two submeshes a material border. A point on none of
     /// them collapses freely, a point on exactly two of the same kind only along that line (both sides of a seam
     /// together), every other point stays. The cost is the quadric error at the target plus what the collapse would
-    /// change in motion: the difference in bone weights and in blendshape deltas of the two points.
+    /// change in motion: the difference in bone weights and in blendshape deltas of the two points. Where the faces
+    /// around a collapse are smaller than the mesh's usual, the cost counts the usual area instead: a thin ring or
+    /// a fine wire is not used up only because its faces are small.
     ///
     /// Pure computation on arrays: no Unity objects, safe on a worker thread.
     /// </summary>
@@ -178,6 +180,7 @@ namespace OTTLabs.Editor.MCP
             private List<int>[] _faces;
             private Quadric[] _q;
             private double[] _area;
+            private double _areaFloor;
             private byte[] _kind;
             private int[] _lineA, _lineB, _stampSrc, _stampDst;
             private bool[] _forceLock, _alive;
@@ -224,6 +227,7 @@ namespace OTTLabs.Editor.MCP
                 int start = _live;
                 if (_live > target && _diag > 0)
                 {
+                    SetAreaFloor();
                     for (int p = 0; p < _pCount; p++) Classify(p);
                     AddEdgeQuadrics();
                     for (int p = 0; p < _pCount; p++)
@@ -600,7 +604,19 @@ namespace OTTLabs.Editor.MCP
                 double pen = 0;
                 if (_in.skinStart != null && _opt.skinWeight > 0) pen += _opt.skinWeight * SkinDiff(_rep[a], _rep[b]) * e2;
                 if (_in.shapeStart != null && _opt.shapeWeight > 0) pen += _opt.shapeWeight * ShapeDiff(_rep[a], _rep[b]) / (_diag * _diag);
-                return err + pen * _area[a];
+                return (err + pen * _area[a]) * (1 + _areaFloor / Math.Max(areaSum, 1e-30));
+            }
+
+            // The quadric error is the squared distance a collapse moves the surface, times the area it moves. Measured so,
+            // a part made of small faces (the ring of a glasses frame, a wire, a whisker) costs next to nothing and is
+            // used up first, however far its collapses move it. Below the usual area around a point (twice the mean, the
+            // area of a collapse's two points) the cost counts that usual area: such a part is weighed by how far it
+            // moves, while a surface of ordinary faces keeps the plain quadric error.
+            private void SetAreaFloor()
+            {
+                double total = 0;
+                for (int p = 0; p < _pCount; p++) total += _area[p];
+                _areaFloor = _pCount > 0 ? 2 * total / _pCount : 0;
             }
 
             private double SkinDiff(int u, int v)
