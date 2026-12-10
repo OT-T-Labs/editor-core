@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0
+
+- **VRCFury interop** (`VRCFuryInterop`): VRCFury's components read and written through their serialized data, with
+  no reference to VRCFury, so it works with stock VRCFury and its forks alike: the objects the Object Toggle actions of
+  its Toggles turn on and off and the resting state VRCFury builds for them, a blendshape action added to every state
+  that toggles an object (for a piece another mesh now holds with a hide blendshape), and the bones an Armature Link
+  moves onto the avatar. The fields that bring animations along (`ClipHolders`: Full Controller controllers, toggles'
+  Animation Clip actions): `Resolve` finds the object a path names as VRCFury does when it builds (after the Full
+  Controller's binding rewrites, from the owner up to the avatar root, on an object with the binding's type),
+  `PathFor` gives the path to write so that VRCFury finds another object, and `SetAsset` puts a copy in place. The
+  Avatar Optimizer 1.1 uses it to keep VRCFury toggles, links and animations working on an avatar that is not built
+  yet.
+
 ## 1.0.0
 
 The shared editor foundation of the OT&T Labs tools, split out of the OTTLabs MCP Server 1.17.3 so that the Avatar

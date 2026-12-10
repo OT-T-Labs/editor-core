@@ -15,6 +15,7 @@ the other.
 | Tool windows | `McpToolClient`, `McpToolCall`, `McpToolUi`, `McpToolWindow`, `McpToolDialog` | Calls of module endpoints from a window (confirmations as dialogs, progress, cancel) and the shared look of the OTT Labs windows. |
 | Editor helpers | `OTTLabsMCPSceneUtil`, `OTTLabsMCPEditorUtil`, `MCPValueConverter`, `OTTLabsMCPLogTap` | Hierarchy paths, asset folders, type lookup by name, JSON to Unity values, the console lines a piece of work logs. |
 | Meshes | `MeshBuffer`, `OTTLabsMCPMeshDecimator`, `OTTLabsMCPAvatarMeshes`, `mesh/decimate` | A mesh as plain arrays, edge-collapse simplification, reading and saving meshes. |
+| VRCFury | `VRCFuryInterop` | VRCFury's components read and written through their serialized data, without a reference to VRCFury: what its Toggles turn on and off, the bones an Armature Link moves, the animations of Full Controllers and toggles and the objects their paths name when VRCFury builds. |
 
 The types keep the names and the namespace (`OTTLabs.Editor.MCP`) they had in the MCP server, where they came from.
 They are `internal`: the core shares them with `OttLabs.OTTLabsMCP.Editor` and `OttLabs.AvatarOptimizer.Editor` only

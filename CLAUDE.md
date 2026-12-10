@@ -24,6 +24,7 @@ This repository is the Unity Editor package `de.ott-labs.editor-core`: the found
 | Editor helpers | `OTTLabsCoreEditorUtil.cs`: `OTTLabsMCPSceneUtil`, `OTTLabsMCPEditorUtil`, `OTTLabsMCPLogTap`; `OTTLabsMCPValueConverter.cs` |
 | Meshes | `OTTLabsMCPMeshBuffer.cs`, `OTTLabsMCPMeshDecimator.cs`, `OTTLabsMCPAvatarMeshes.cs`, `OTTLabsMCPMeshDecimate.cs` (the `mesh/decimate` module) |
 | Tool windows | `OTTLabsMCPToolWindows.cs`: `McpToolClient`, `McpToolCall`, `McpToolUi`, `McpToolWindow`, `McpToolDialog` |
+| VRCFury | `OTTLabsCoreVRCFury.cs`: `VRCFuryInterop` (serialized data only, no VRCFury reference, so stock VRCFury and forks alike) |
 
 ## Behaviour that the other packages rely on
 
