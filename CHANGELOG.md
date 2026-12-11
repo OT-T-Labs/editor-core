@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+- **Region budgets in mesh simplification**: `MeshDecimateTools.Settings.regions` (per submesh, the region of each
+  triangle) with `regionTargets` gives every part of a mesh a triangle target of its own. A collapse is taken only
+  while its region is above its target, and a point whose faces lie in two regions stays, so the line between the
+  parts holds. The result and the report give each region's triangles before and after. Without regions nothing
+  changes: the same meshes come out as with 1.1.0.
+
 ## 1.1.0
 
 - **VRCFury interop** (`VRCFuryInterop`): VRCFury's components read and written through their serialized data, with

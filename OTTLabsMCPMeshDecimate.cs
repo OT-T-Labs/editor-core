@@ -32,6 +32,10 @@ namespace OTTLabs.Editor.MCP
             public HashSet<string> protectShapes;
             public bool[] lockedVertices;
             public Vector3[] shown;
+            // Per submesh of the buffer (null for one that is not triangles), the region of each triangle; each
+            // region keeps at most its regionTargets entry, and triangles and ratio are not used.
+            public int[][] regions;
+            public int[] regionTargets;
         }
 
         internal sealed class Outcome
@@ -52,6 +56,16 @@ namespace OTTLabs.Editor.MCP
         public static int TargetFor(MeshBuffer src, Settings s)
         {
             int total = src.TriangleCount;
+            if (s.regions != null && s.regionTargets != null)
+            {
+                var count = new int[s.regionTargets.Length];
+                for (int i = 0; i < src.subs.Count && i < s.regions.Length; i++)
+                    if (src.subs[i].topology == MeshTopology.Triangles && s.regions[i] != null)
+                        foreach (int r in s.regions[i]) if (r >= 0 && r < count.Length) count[r]++;
+                int sum = 0;
+                for (int r = 0; r < count.Length; r++) sum += Math.Min(count[r], Math.Max(0, s.regionTargets[r]));
+                return sum;
+            }
             if (s.triangles >= 0) return Math.Min(total, s.triangles);
             if (s.ratio >= 0f) return Math.Min(total, Mathf.RoundToInt(total * Mathf.Clamp01(s.ratio)));
             return total;
@@ -132,6 +146,12 @@ namespace OTTLabs.Editor.MCP
                 targetTriangles = target, maxError = s.maxError, skinWeight = s.skinWeight, shapeWeight = s.shapeWeight,
                 lockBorders = s.lockBorders, cancelled = cancelled, progress = progress,
             };
+            if (s.regions != null && s.regionTargets != null)
+            {
+                if (s.regions.Length != src.subs.Count) throw new ArgumentException("regions needs one entry per submesh");
+                input.region = triSubs.Select(i => s.regions[i] ?? new int[src.subs[i].indices.Length / 3]).ToArray();
+                options.regionTargets = s.regionTargets;
+            }
 
             bool hard = s.hardEdges && src.normals != null;
             input.attr = BuildAttr(src, input.weld, hard, s.hardAngle);
@@ -193,6 +213,11 @@ namespace OTTLabs.Editor.MCP
                 ["seconds"] = Math.Round(o.seconds, 2),
             };
             if (r.droppedDegenerate > 0) j["droppedDegenerate"] = r.droppedDegenerate;
+            if (r.regionAfter != null && r.regionAfter.Length > 1)
+                j["regions"] = new JArray(r.regionAfter.Select((after, i) => (JToken)new JObject
+                {
+                    ["before"] = r.regionBefore[i], ["after"] = after,
+                }).ToArray());
             if (r.stopped == "exhausted" && r.trianglesAfter > o.target)
                 j["note"] = "Stopped above the target: every remaining collapse would move a border, seam or corner, fold a face, " +
                             "or exceed maxError. points shows how many points are fixed.";

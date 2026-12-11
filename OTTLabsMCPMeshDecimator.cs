@@ -18,6 +18,10 @@ namespace OTTLabs.Editor.MCP
     /// around a collapse are smaller than the mesh's usual, the cost counts the usual area instead: a thin ring or
     /// a fine wire is not used up only because its faces are small.
     ///
+    /// With regions every triangle belongs to one, and each region has a target of its own: a collapse is taken only
+    /// while its region is above its target, and a point whose faces lie in two regions stays, so the line between
+    /// them holds.
+    ///
     /// Pure computation on arrays: no Unity objects, safe on a worker thread.
     /// </summary>
     internal static class MeshDecimator
@@ -37,11 +41,15 @@ namespace OTTLabs.Editor.MCP
             public int[] shapeStart;
             public int[] shapeId;
             public Vector3[] shapeDelta;
+            // Per submesh, the region of each of its triangles; null: one region.
+            public int[][] region;
         }
 
         internal sealed class Options
         {
             public int targetTriangles;
+            // With Input.region: the triangles each region keeps at most (targetTriangles is not used).
+            public int[] regionTargets;
             public float maxError;
             public float skinWeight = 1f;
             public float shapeWeight = 0.25f;
@@ -66,6 +74,8 @@ namespace OTTLabs.Editor.MCP
             public int linePoints;
             public int droppedDegenerate;
             public string stopped;
+            public int[] regionBefore;
+            public int[] regionAfter;
         }
 
         public static Result Run(Input input, Options options) => new Solver(input, options).Solve();
@@ -184,6 +194,8 @@ namespace OTTLabs.Editor.MCP
             private byte[] _kind;
             private int[] _lineA, _lineB, _stampSrc, _stampDst;
             private bool[] _forceLock, _alive;
+            private int[] _freg, _preg, _regLive, _regTarget;
+            private int _open;
             private readonly Heap _heap = new Heap();
 
             private int[] _mark, _mark2, _slot;
@@ -223,9 +235,11 @@ namespace OTTLabs.Editor.MCP
                 result.droppedDegenerate = _dropped;
                 result.points = _pCount;
 
-                int target = Math.Max(0, _opt.targetTriangles);
+                int target = 0;
+                for (int r = 0; r < _regTarget.Length; r++) target += Math.Min(_regLive[r], _regTarget[r]);
+                result.regionBefore = (int[])_regLive.Clone();
                 int start = _live;
-                if (_live > target && _diag > 0)
+                if (_open > 0 && _diag > 0)
                 {
                     SetAreaFloor();
                     for (int p = 0; p < _pCount; p++) Classify(p);
@@ -248,9 +262,10 @@ namespace OTTLabs.Editor.MCP
                     result.stopped = "exhausted";
                     while (_heap.Count > 0)
                     {
-                        if (_live <= target) { result.stopped = "target"; break; }
+                        if (_open == 0) { result.stopped = "target"; break; }
                         var c = _heap.Pop();
                         if (!_alive[c.a] || !_alive[c.b] || _stampSrc[c.a] != c.sa || _stampDst[c.b] != c.sb) continue;
+                        if (Reached(_preg[c.a])) continue;
                         if (!TryCollapse(c.a, c.b)) continue;
                         _collapses++;
                         if (++sinceReport >= 2048)
@@ -265,11 +280,12 @@ namespace OTTLabs.Editor.MCP
                             }
                         }
                     }
-                    if (_live <= target) result.stopped = "target";
+                    if (_open == 0) result.stopped = "target";
                 }
-                else result.stopped = _live <= target ? "target" : "exhausted";
+                else result.stopped = _open == 0 ? "target" : "exhausted";
 
                 result.trianglesAfter = _live;
+                result.regionAfter = (int[])_regLive.Clone();
                 result.collapses = _collapses;
                 result.maxError = (float)_maxGeo;
 
@@ -331,6 +347,12 @@ namespace OTTLabs.Editor.MCP
 
                 int total = 0;
                 foreach (var t in _in.triangles) total += t.Length / 3;
+                int regions = _in.region != null ? (_opt.regionTargets?.Length ?? 0) : 1;
+                if (regions == 0) throw new ArgumentException("Regions need regionTargets");
+                _regTarget = new int[regions];
+                for (int r = 0; r < regions; r++) _regTarget[r] = Math.Max(0, _in.region != null ? _opt.regionTargets[r] : _opt.targetTriangles);
+                _regLive = new int[regions];
+                _freg = new int[total];
                 _fv = new int[total * 3];
                 _fp = new int[total * 3];
                 _fsub = new int[total];
@@ -345,12 +367,17 @@ namespace OTTLabs.Editor.MCP
                 for (int s = 0; s < _in.triangles.Length; s++)
                 {
                     var tris = _in.triangles[s];
+                    var regionOf = _in.region?[s];
                     for (int i = 0; i + 2 < tris.Length; i += 3)
                     {
                         int v0 = tris[i], v1 = tris[i + 1], v2 = tris[i + 2];
                         int p0 = _cls[v0], p1 = _cls[v1], p2 = _cls[v2];
                         if (p0 == p1 || p1 == p2 || p0 == p2) { _dropped++; continue; }
                         int f = _fCount++;
+                        int region = regionOf != null ? regionOf[i / 3] : 0;
+                        if (region < 0 || region >= regions) throw new ArgumentException("Region " + region + " of a triangle is not one of the " + regions + " regions");
+                        _freg[f] = region;
+                        _regLive[region]++;
                         _fv[f * 3] = v0; _fv[f * 3 + 1] = v1; _fv[f * 3 + 2] = v2;
                         _fp[f * 3] = p0; _fp[f * 3 + 1] = p1; _fp[f * 3 + 2] = p2;
                         _fsub[f] = s;
@@ -384,6 +411,7 @@ namespace OTTLabs.Editor.MCP
                     }
                 }
                 _live = _fCount;
+                for (int r = 0; r < regions; r++) if (_regLive[r] > _regTarget[r]) _open++;
 
                 _q = new Quadric[_pCount];
                 _area = new double[_pCount];
@@ -409,6 +437,7 @@ namespace OTTLabs.Editor.MCP
                 _stampSrc = new int[_pCount];
                 _stampDst = new int[_pCount];
                 _forceLock = new bool[_pCount];
+                _preg = new int[_pCount];
                 _alive = new bool[_pCount];
                 _mark = new int[_pCount];
                 _mark2 = new int[_pCount];
@@ -541,6 +570,7 @@ namespace OTTLabs.Editor.MCP
             private void ClassifyAnalyzed(int p)
             {
                 if (_forceLock[p]) { _kind[p] = Locked; return; }
+                if (_regTarget.Length > 1 && !OneRegion(p)) { _kind[p] = Locked; return; }
                 int features = 0, n0 = -1, n1 = -1, m0 = 0, m1 = 0;
                 bool bad = _nb.Count == 0;
                 for (int i = 0; i < _nb.Count; i++)
@@ -568,6 +598,31 @@ namespace OTTLabs.Editor.MCP
                 ClassifyAnalyzed(p);
             }
 
+            // Needs the Analyze of the same point (its face list holds live faces only). Sets the point's region.
+            private bool OneRegion(int p)
+            {
+                var list = _faces[p];
+                int region = -1;
+                for (int i = 0; i < list.Count; i++)
+                    for (int f = list[i]; f >= 0; f = _attached[f])
+                    {
+                        if (region < 0) region = _freg[f];
+                        else if (_freg[f] != region) return false;
+                    }
+                _preg[p] = Math.Max(0, region);
+                return true;
+            }
+
+            private bool Reached(int region) => _regLive[region] <= _regTarget[region];
+
+            private void Drop(int f)
+            {
+                _falive[f] = false;
+                _live--;
+                int r = _freg[f];
+                if (--_regLive[r] == _regTarget[r]) _open--;
+            }
+
             // Needs the Analyze of the same point.
             private void GenerateFrom(int p)
             {
@@ -584,7 +639,7 @@ namespace OTTLabs.Editor.MCP
 
             private void Push(int a, int b)
             {
-                if (!_alive[b]) return;
+                if (!_alive[b] || Reached(_preg[a])) return;
                 double cost = Cost(a, b, out double geo);
                 if (_opt.maxError > 0 && geo > _opt.maxError) return;
                 _heap.Push(new Candidate { cost = cost, a = a, b = b, sa = _stampSrc[a], sb = _stampDst[b] });
@@ -763,9 +818,8 @@ namespace OTTLabs.Editor.MCP
                 for (int i = 0; i < _dying.Count; i++)
                 {
                     int f = _dying[i];
-                    _falive[f] = false;
-                    _live--;
-                    for (int t = _attached[f]; t >= 0; t = _attached[t]) { _falive[t] = false; _live--; }
+                    Drop(f);
+                    for (int t = _attached[f]; t >= 0; t = _attached[t]) Drop(t);
                 }
                 for (int i = 0; i < _editFace.Count; i++)
                 {
