@@ -41,6 +41,7 @@ jobs:
           zip -r "$ZIP" . \
             --exclude ".git/*" \
             --exclude ".forgejo/*" \
+            --exclude "CLAUDE.md" \
             --exclude ".gitignore"
           {
             echo "PKG=$PKG"
