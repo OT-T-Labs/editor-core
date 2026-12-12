@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Comments describe the code only. No change in behaviour.
+
 ## 1.2.0
 
 - **Region budgets in mesh simplification**: `MeshDecimateTools.Settings.regions` (per submesh, the region of each
