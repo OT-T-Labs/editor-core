@@ -1,6 +1,6 @@
 {
   "name": "de.ott-labs.editor-core",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "displayName": "OTT Labs Editor Core",
   "description": "The editor foundation the OT&T Labs tools share: endpoint modules and an in-editor client for them, results, confirmations and deferred work, the look of the OTT Labs tool windows, scene and asset helpers, VRCFury component data read and written without a reference to VRCFury, and mesh simplification (mesh/decimate). Used by the Avatar Optimizer and the OTTLabs MCP Server; it adds no menu of its own.",
   "unity": "2022.3",
@@ -9,6 +9,6 @@
     "name": "OT&T Labs",
     "url": "https://ott-labs.de"
   },
-  "url": "https://s3.ott-labs.de/ott-labs/de.ott-labs.editor-core/1.2.1/de.ott-labs.editor-core-1.2.1.zip",
+  "url": "https://s3.ott-labs.de/ott-labs/de.ott-labs.editor-core/1.2.2/de.ott-labs.editor-core-1.2.2.zip",
   "vpmDependencies": {}
 }

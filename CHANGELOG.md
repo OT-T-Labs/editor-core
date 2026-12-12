@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+- `CLAUDE.md` (the guide for changing the package) is left out of the release ZIP. No change in behaviour.
+
 ## 1.2.1
 
 - Comments describe the code only. No change in behaviour.
