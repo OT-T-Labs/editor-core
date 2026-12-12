@@ -53,7 +53,7 @@ namespace OTTLabs.Editor.MCP
     /// The REST envelope, built through Json.NET so any message or payload is valid JSON:
     /// {"success":true,"result":...} or {"success":false,"error":"...","reason":"...","retryable":true}, plus the
     /// keys of <c>extra</c> (never replacing one of the above). "success" stays the first key: the decorators and
-    /// the MCP layer test the envelope by its prefix. <see cref="MCPJson"/> is unchanged.
+    /// the MCP layer test the envelope by its prefix. <see cref="MCPJson"/> builds the plain form, without extra keys.
     /// </summary>
     internal static class MCPEnvelope
     {

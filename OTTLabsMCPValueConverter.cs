@@ -129,8 +129,8 @@ namespace OTTLabs.Editor.MCP
                     throw new Exception($"an empty string is not a {targetType.Name}; pass JSON null for a null argument");
 
                 // 1.14: a plain string is an asset path when it looks like one, otherwise a hierarchy path
-                // (inactive objects included). Nothing silently becomes null any more: a native method
-                // given null here crashed the editor and lost the user's work.
+                // (inactive objects included). Nothing silently becomes null: a native method given null
+                // here would crash the editor and lose the user's work.
                 bool assetLike = path.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase) ||
                                  path.StartsWith("Packages/", StringComparison.OrdinalIgnoreCase) ||
                                  path.StartsWith("Library/", StringComparison.OrdinalIgnoreCase);
