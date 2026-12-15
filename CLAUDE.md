@@ -1,8 +1,9 @@
 # OTT Labs Editor Core: working on the package
 
 This repository is the Unity Editor package `de.ott-labs.editor-core`: the foundation the OTT Labs Avatar Optimizer
-(`Y:\Git\avatar-optimizer`, `de.ott-labs.avatar-optimizer`) and the OTTLabs MCP Server (`Y:\Git\UnityMCP`,
-`de.ott-labs.ottlabs-mcp`) share. Using it is in `README.md`.
+(`Y:\Git\avatar-optimizer`, `de.ott-labs.avatar-optimizer`), the OTT Labs World Tools (`Y:\Git\world-tools`,
+`de.ott-labs.world-tools`) and the OTTLabs MCP Server (`Y:\Git\UnityMCP`, `de.ott-labs.ottlabs-mcp`) share. Using it is
+in `README.md`.
 
 ## Rules
 
@@ -11,8 +12,10 @@ This repository is the Unity Editor package `de.ott-labs.editor-core`: the found
   the working copy.
 - No en or em dashes anywhere; plain " - ". Commits say what the change does; no trailers.
 - `main` is the release line: work on a branch, never push work in progress to `main`.
-- Nothing here may reference the MCP server or the optimizer: the core compiles alone. No menu items of its own.
-- A change of a shared type is a change of all three packages: compile all three (below) before calling it done.
+- Nothing here may reference the MCP server, the optimizer or the World Tools: the core compiles alone. No menu items
+  of its own.
+- A change of a shared type is a change of every package that builds on the core: compile them (below) before
+  calling it done.
 
 ## Layout
 
@@ -40,7 +43,8 @@ This repository is the Unity Editor package `de.ott-labs.editor-core`: the found
 
 - **Compile**: from the MCP repository, `python Tools~/run_checks.py --only compile --project <a project that compiled
   the three packages>` compiles the core alone, the optimizer against it, the MCP server against it. The sibling
-  clones `../avatar-optimizer` and `../UnityMCP` are found by name (or set `OTTLABS_DEP_ROOTS`).
+  clones `../avatar-optimizer` and `../UnityMCP` are found by name (or set `OTTLABS_DEP_ROOTS`). The World Tools are
+  not part of that check: they compile in the Unity project their work branch is checked out in.
 - **The MCP checks** (`check_registry.py`, `check_docs.py`, the offline suites) read and compile this package with the
   server; run them after a change here too.
 - **Into a project**: copy the tree to `<project>/Packages/de.ott-labs.editor-core/` (keep the installed `.meta` files);

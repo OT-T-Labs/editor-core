@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.3
+
+- The OTT Labs World Tools (`de.ott-labs.world-tools`, assembly `OttLabs.WorldTools.Editor`) may use the core's
+  types. No change in behaviour.
+
 ## 1.2.2
 
 - `CLAUDE.md` (the guide for changing the package) is left out of the release ZIP. No change in behaviour.

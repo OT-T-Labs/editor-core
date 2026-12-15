@@ -18,7 +18,8 @@ the other.
 | VRCFury | `VRCFuryInterop` | VRCFury's components read and written through their serialized data, without a reference to VRCFury: what its Toggles turn on and off, the bones an Armature Link moves, the animations of Full Controllers and toggles and the objects their paths name when VRCFury builds. |
 
 The types keep the names and the namespace (`OTTLabs.Editor.MCP`) they had in the MCP server, where they came from.
-They are `internal`: the core shares them with `OttLabs.OTTLabsMCP.Editor` and `OttLabs.AvatarOptimizer.Editor` only
+They are `internal`: the core shares them with `OttLabs.OTTLabsMCP.Editor`, `OttLabs.AvatarOptimizer.Editor` and
+`OttLabs.WorldTools.Editor` only
 (`AssemblyInfo.cs`). A new package that builds on it is added there.
 
 ## A module in a few lines
